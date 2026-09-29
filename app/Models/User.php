@@ -84,7 +84,9 @@ class User extends Authenticatable
      * Normalisasi nomor HP ke format 08xx (tanpa +62 atau 62 di depan).
      * Berguna saat menyimpan dan mencocokkan nomor HP dengan OTP.
      *
-     * Penggunaan: User::normalizePhone('+6281234567890') → '081234567890'
+     * Penggunaan:
+     * User::normalizePhone('+6281234567890') → '081234567890'
+     * User::normalizePhone('81234567890') → '081234567890'
      */
     public static function normalizePhone(string $phone): string
     {
@@ -94,6 +96,11 @@ class User extends Authenticatable
         // Ganti awalan 62 → 0
         if (str_starts_with($phone, '62')) {
             $phone = '0' . substr($phone, 2);
+        }
+
+        // Jika user mengetik tanpa 0 di depan, tambahkan 0 agar konsisten
+        if (str_starts_with($phone, '8')) {
+            $phone = '0' . $phone;
         }
 
         return $phone;

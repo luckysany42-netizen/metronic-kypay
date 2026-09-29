@@ -21,23 +21,14 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        // Bersihkan semua karakter non-digit kecuali +
-        $input = preg_replace('/[^0-9]/', '', $request->phone);
+        $normalized = User::normalizePhone($request->phone);
+        $international = $normalized !== '' ? '+62' . substr($normalized, 1) : null;
 
-        // Normalisasi ke +62xxx
-        if (str_starts_with($input, '62')) {
-            $normalized = '+' . $input;
-        } elseif (str_starts_with($input, '0')) {
-            $normalized = '+62' . substr($input, 1);
-        } else {
-            $normalized = '+62' . $input;
-        }
-
-        // Cari user — coba berbagai format
-        $user = User::where('phone', $normalized)
-            ->orWhere('phone', $input)
-            ->orWhere('phone', '0' . substr($input, 2)) // 08xx
-            ->first();
+        // Cari user dengan format lokal 08xx maupun internasional +628xx
+        $user = User::whereIn('phone', array_values(array_filter([
+            $normalized,
+            $international,
+        ])))->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json(['errors' => ['login' => 'Nomor HP atau password salah']], 401);

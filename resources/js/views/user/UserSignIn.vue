@@ -31,7 +31,7 @@
             class="form-control form-control-lg fs-7"
             type="tel"
             name="phone"
-            placeholder="8xxxxxxxxxx"
+            placeholder="08xxxxxxxxxx"
             autocomplete="off"
             inputmode="numeric"
             style="border-radius: 10px; border: 1.5px solid #e2e8f0; background: #fff; color: #374151; padding-left: 90px;"
@@ -109,10 +109,24 @@ export default defineComponent({
     const submitButton = ref<HTMLButtonElement | null>(null);
     const showPassword = ref(false);
 
+    const normalizePhone = (phone: string) => {
+      const digits = phone.replace(/\D/g, '');
+
+      if (digits.startsWith('62')) {
+        return '0' + digits.slice(2);
+      }
+
+      if (digits.startsWith('8')) {
+        return '0' + digits;
+      }
+
+      return digits;
+    };
+
     const loginSchema = Yup.object().shape({
       phone: Yup.string()
         .required("Nomor HP wajib diisi")
-        .matches(/^8[0-9]{8,12}$/, "Masukkan nomor tanpa 0 di depan, contoh: 81234567890")
+        .matches(/^0?8[0-9]{8,12}$/, "Masukkan nomor dengan format 08xxxx atau 8xxxx")
         .label("Nomor HP"),
       password: Yup.string().min(4).required().label("Password"),
     });
@@ -125,8 +139,8 @@ export default defineComponent({
         submitButton.value.setAttribute("data-kt-indicator", "on");
       }
 
-      // Kirim dengan prefix +62
-      const phone = "+62" + values.phone;
+      // Kirim phone dalam format lokal 08xx agar konsisten dengan backend
+      const phone = normalizePhone(values.phone);
       await store.login({ phone, password: values.password });
 
       const error = Object.values(store.errors);

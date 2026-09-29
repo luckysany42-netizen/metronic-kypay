@@ -90,7 +90,7 @@ Route::middleware(['auth.token'])->group(function () {
         Route::post('/pay',              [QrPaymentController::class, 'pay']);
         Route::get('/status/{token}',    [QrPaymentController::class, 'status']);
         Route::delete('/{token}/cancel', [QrPaymentController::class, 'cancel']);
-    });
+    });                                              
 
     // --- KyPay: Merchant Digital ---
     Route::prefix('merchant')->group(function () {
