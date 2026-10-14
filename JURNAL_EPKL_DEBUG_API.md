@@ -31,10 +31,3 @@ Dari debugging ini, diperoleh pembelajaran bahwa IP address harus diidentifikasi
 **Pembimbing:** [Nama Pembimbing]  
 **Tanggal Selesai:** 11 Mei 2026  
 **Status:** ✅ Debugging Selesai - Backend Ready untuk Testing
-
----
-
-**Jurnal disusun oleh:** [Nama Peserta PKL]  
-**Pembimbing:** [Nama Pembimbing]  
-**Tanggal Selesai:** 11 Mei 2026  
-**Status:** ✅ Debugging Selesai - Backend Ready untuk Testing

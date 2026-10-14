@@ -7,7 +7,6 @@ use App\Models\TransferRequest;
 use App\Models\Wallet;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class ContactController extends Controller
 {
