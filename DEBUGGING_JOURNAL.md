@@ -6,36 +6,6 @@
 Catatan ini merangkum kendala debugging yang relevan selama pengembangan OpenHands mobile dan backend. Setiap solusi ditulis singkat agar mudah dijadikan dokumentasi atau bahan laporan.
 
 ## Daftar Kendala dan Solusi
-12. **Emulator tidak dapat mengakses localhost komputer.**
-    Solusi: Pada Android emulator gunakan `10.0.2.2`, sedangkan perangkat fisik menggunakan alamat IP komputer dalam jaringan yang sama.
-
-13. **Request API mendapat status 401 Unauthorized.**
-    Solusi: Pastikan token dikirim pada header `Authorization: Bearer` dan token belum kedaluwarsa.
-
-14. **Request API mendapat status 403 Forbidden.**
-    Solusi: Periksa middleware, role, permission, dan akun yang digunakan agar memiliki hak akses endpoint tersebut.
-
-15. **Request API mendapat status 404 Not Found.**
-    Solusi: Cocokkan method HTTP dan path endpoint antara Flutter dan file route Laravel.
-
-16. **Request API mendapat status 422 Validation Error.**
-    Solusi: Baca detail error validasi dari respons, kemudian samakan nama field dan tipe data dengan aturan request Laravel.
-
-17. **Request API mendapat status 500 Server Error.**
-    Solusi: Periksa `storage/logs/laravel.log` dan telusuri exception dari controller, service, query, atau konfigurasi environment.
-
-18. **CORS menghalangi akses dari client.**
-    Solusi: Konfigurasikan origin dan method yang diizinkan pada middleware CORS, lalu bersihkan cache konfigurasi Laravel.
-
-19. **Token login tidak tersimpan di aplikasi.**
-    Solusi: Simpan token setelah login berhasil menggunakan storage yang sesuai dan pastikan key yang dipakai saat membaca sama.
-
-20. **Token lama masih digunakan setelah logout.**
-    Solusi: Hapus token lokal saat logout dan invalidasi token di backend bila mekanisme autentikasi mendukungnya.
-
-21. **Laravel tidak membaca perubahan file `.env`.**
-    Solusi: Jalankan `php artisan config:clear` atau `php artisan optimize:clear`, lalu periksa kembali nama variabel environment.
-
 22. **Aplikasi Laravel gagal terhubung ke database.**
     Solusi: Periksa `DB_CONNECTION`, host, port, nama database, username, dan password pada `.env`.
 

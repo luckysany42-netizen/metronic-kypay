@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class AuthTokenMiddleware
@@ -34,7 +35,8 @@ class AuthTokenMiddleware
             ], 401);
         }
 
-        // Inject user ke dalam request agar bisa diakses via $request->user()
+        // Inject user ke dalam request agar bisa diakses via $request->user() dan auth()->user()
+        Auth::setUser($user);
         $request->setUserResolver(fn() => $user);
 
         return $next($request);

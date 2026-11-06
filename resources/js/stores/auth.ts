@@ -168,5 +168,6 @@ async function verifyAuth() {
     forgotPassword, resetPassword, changePassword,
     updateProfile, uploadAvatar,
     verifyAuth, isAdmin, isUser,
+    purgeAuth,
   };
 });

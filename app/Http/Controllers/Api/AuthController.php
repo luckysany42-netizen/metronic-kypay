@@ -9,6 +9,7 @@ use App\Models\Wallet;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 
@@ -143,18 +144,84 @@ class AuthController extends Controller
         if (!$user) {
             return response()->json(['errors' => ['email' => 'Email tidak ditemukan di sistem kami']], 404);
         }
+
+        // Generate 6-digit numeric OTP code
+        $otpCode = str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
+
         DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-        $token = Str::random(64);
         DB::table('password_reset_tokens')->insert([
             'email'      => $request->email,
-            'token'      => Hash::make($token),
+            'token'      => Hash::make($otpCode),
             'created_at' => Carbon::now(),
         ]);
+
         $resetUrl = config('app.frontend_url', 'http://localhost:5173')
-            . '/reset-password?token=' . $token
+            . '/reset-password?token=' . $otpCode
             . '&email=' . urlencode($request->email);
-        \Mail::to($user->email)->send(new \App\Mail\ResetPasswordMail($resetUrl, $user->name));
-        return response()->json(['message' => 'Link reset password telah dikirim ke email kamu']);
+
+        try {
+            Mail::to($user->email)->send(new \App\Mail\ResetPasswordMail($otpCode, $resetUrl, $user->name));
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal mengirim email reset password: ' . $e->getMessage());
+            return response()->json([
+                'errors' => ['email' => 'Gagal mengirim email verifikasi. Pastikan konfigurasi email aktif.']
+            ], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kode OTP telah dikirim ke email kamu.',
+            'data'    => [
+                'email'              => $request->email,
+                'expires_in_seconds' => 900, // 15 menit
+                'cooldown_seconds'   => 60,
+            ],
+        ]);
+    }
+
+    public function verifyForgotPasswordOtp(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'otp'   => 'required|string|size:6',
+        ]);
+
+        $tokenRecord = DB::table('password_reset_tokens')->where('email', $request->email)->first();
+        if (!$tokenRecord) {
+            return response()->json([
+                'errors' => ['otp' => 'Kode OTP tidak ditemukan atau sudah kadaluarsa. Silakan minta kode baru.']
+            ], 400);
+        }
+
+        $createdAt = Carbon::parse($tokenRecord->created_at);
+        if ($createdAt->addMinutes(15)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+            return response()->json([
+                'errors' => ['otp' => 'Kode OTP sudah kadaluarsa. Silakan minta kode baru.']
+            ], 400);
+        }
+
+        if (!Hash::check($request->otp, $tokenRecord->token)) {
+            return response()->json([
+                'errors' => ['otp' => 'Kode OTP salah. Periksa kembali kode di email kamu.']
+            ], 422);
+        }
+
+        // OTP valid! Buat reset token sementara untuk tahap ganti password
+        $resetToken = Str::random(60);
+        DB::table('password_reset_tokens')->where('email', $request->email)->update([
+            'token'      => Hash::make($resetToken),
+            'created_at' => Carbon::now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kode OTP berhasil diverifikasi.',
+            'data'    => [
+                'email'       => $request->email,
+                'reset_token' => $resetToken,
+            ],
+        ]);
     }
 
     public function resetPassword(Request $request)
@@ -165,27 +232,37 @@ class AuthController extends Controller
             'password'              => 'required|min:8|confirmed',
             'password_confirmation' => 'required',
         ]);
+
         $tokenRecord = DB::table('password_reset_tokens')->where('email', $request->email)->first();
         if (!$tokenRecord) {
-            return response()->json(['errors' => ['token' => 'Link reset password tidak valid atau sudah kadaluarsa']], 400);
+            return response()->json(['errors' => ['token' => 'Sesi reset password tidak valid atau sudah kadaluarsa']], 400);
         }
+
         if (!Hash::check($request->token, $tokenRecord->token)) {
-            return response()->json(['errors' => ['token' => 'Link reset password tidak valid']], 400);
+            return response()->json(['errors' => ['token' => 'Token reset password tidak valid']], 400);
         }
+
         $createdAt = Carbon::parse($tokenRecord->created_at);
         if ($createdAt->addMinutes(60)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-            return response()->json(['errors' => ['token' => 'Link reset password sudah kadaluarsa, silakan minta ulang']], 400);
+            return response()->json(['errors' => ['token' => 'Sesi reset password sudah kadaluarsa, silakan minta ulang']], 400);
         }
+
         $user = User::where('email', $request->email)->first();
         if (!$user) {
             return response()->json(['errors' => ['email' => 'User tidak ditemukan']], 404);
         }
+
         $user->password  = Hash::make($request->password);
         $user->api_token = Str::random(60);
         $user->save();
+
         DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-        return response()->json(['message' => 'Password berhasil direset! Silakan masuk dengan password baru kamu.']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password berhasil direset! Silakan masuk dengan password baru kamu.',
+        ]);
     }
 
     public function changePassword(Request $request)

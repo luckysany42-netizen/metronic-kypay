@@ -218,7 +218,7 @@
         <div class="card-body pt-5 pb-7 px-8">
           <div class="d-flex flex-column gap-3 mb-6">
 
-            <router-link to="/user/profile" class="d-flex align-items-center gap-4 rounded-2 px-4 py-4 text-decoration-none" style="border: 1.5px solid #dbeafe; background: #eff6ff; transition: all 0.2s;" @mouseenter="e => (e.currentTarget as HTMLElement).style.background='#dbeafe'" @mouseleave="e => (e.currentTarget as HTMLElement).style.background='#eff6ff'">
+            <router-link to="/user/profile" class="d-flex align-items-center gap-4 rounded-2 px-4 py-4 text-decoration-none" style="border: 1.5px solid #dbeafe; background: #eff6ff; transition: all 0.2s;" @mouseenter="($event.currentTarget as HTMLElement).style.background='#dbeafe'" @mouseleave="($event.currentTarget as HTMLElement).style.background='#eff6ff'">
               <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width:40px;height:40px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 4px 12px rgba(59,130,246,0.3);">
                 <i class="ki-duotone ki-profile-circle fs-4 text-white"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
               </div>
@@ -233,8 +233,8 @@
             <div
               class="d-flex align-items-center gap-4 rounded-2 px-4 py-4 cursor-pointer"
               style="border: 1.5px solid #fde68a; background: #fffbeb; transition: all 0.2s;"
-              @mouseenter="e => (e.currentTarget as HTMLElement).style.background='#fef3c7'"
-              @mouseleave="e => (e.currentTarget as HTMLElement).style.background='#fffbeb'"
+              @mouseenter="($event.currentTarget as HTMLElement).style.background='#fef3c7'"
+              @mouseleave="($event.currentTarget as HTMLElement).style.background='#fffbeb'"
               @click="openModal"
             >
               <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width:40px;height:40px; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 12px rgba(245,158,11,0.3);">
@@ -415,7 +415,7 @@ export default defineComponent({
     const authStore = useAuthStore();
 
     const avatarUrl = computed(() => {
-      if (!authStore.user.avatar) return null;
+      if (!authStore.user.avatar) return undefined;
       return `${import.meta.env.VITE_APP_API_URL?.replace('/api', '')}/uploads/avatars/${authStore.user.avatar}`;
     });
 

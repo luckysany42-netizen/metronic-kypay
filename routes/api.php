@@ -26,8 +26,9 @@ Route::prefix('otp')->group(function () {
     Route::get('/status',  [OtpController::class, 'status']);
 });
 Route::post('/verify_token',    [AuthController::class, 'verifyToken']);
-Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-Route::post('/reset-password',  [AuthController::class, 'resetPassword']);
+Route::post('/forgot-password',            [AuthController::class, 'forgotPassword']);
+Route::post('/forgot-password/verify-otp', [AuthController::class, 'verifyForgotPasswordOtp']);
+Route::post('/reset-password',             [AuthController::class, 'resetPassword']);
 
 Route::post('/admin/login',    [AuthController::class, 'adminLogin']);
 Route::post('/admin/register', [AuthController::class, 'adminRegister']);

@@ -75,7 +75,7 @@ class QrPaymentController extends Controller
     // =====================================================
     public function detail(string $token)
     {
-        $qr = QrPayment::with('merchant:id,name,avatar')
+        $qr = QrPayment::with('merchant:id,name,phone,avatar')
                         ->where('qr_token', $token)
                         ->first();
 
@@ -106,6 +106,7 @@ class QrPaymentController extends Controller
                 'expires_at'      => $qr->expires_at,
                 'status'          => $qr->status,
                 'merchant_name'   => $qr->merchant->name,
+                'merchant_phone'  => $qr->merchant->phone ?? null,
                 'merchant_avatar' => $qr->merchant->avatar ?? null,
                 'is_bill_payment' => !empty($qr->product_code), // flag untuk frontend
             ],
@@ -170,6 +171,7 @@ class QrPaymentController extends Controller
                 $payerWallet->update(['last_transaction_at' => now()]);
 
                 // Tambah saldo merchant HANYA jika beda user
+                $merchantBalanceBefore = $merchantWallet->balance;
                 if ($qr->merchant_id !== $payer->id) {
                     $merchantWallet->increment('balance', $qr->amount);
                     $merchantWallet->update(['last_transaction_at' => now()]);
@@ -208,8 +210,8 @@ class QrPaymentController extends Controller
                         'type'               => 'transfer_in',
                         'amount'             => $qr->amount,
                         'fee'                => 0,
-                        'balance_before'     => $merchantWallet->balance - $qr->amount,
-                        'balance_after'      => $merchantWallet->balance,
+                        'balance_before'     => $merchantBalanceBefore,
+                        'balance_after'      => $merchantBalanceBefore + $qr->amount,
                         'status'             => 'success',
                         'description'        => $isBillPayment
                             ? 'QR Bayar & Beli diterima dari ' . $payer->name
@@ -291,6 +293,8 @@ class QrPaymentController extends Controller
             $qr->update(['status' => 'expired']);
         }
 
+        $remainingSeconds = max(0, (int) now()->diffInSeconds($qr->expires_at, false));
+
         return response()->json([
             'success' => true,
             'data'    => [
@@ -299,6 +303,7 @@ class QrPaymentController extends Controller
                 'description' => $qr->description,
                 'paid_at'     => $qr->paid_at,
                 'expires_at'  => $qr->expires_at,
+                'expires_in'  => $remainingSeconds,
                 'bill'        => $qr->status === 'paid' && $qr->product_code
                     ? ['product_code' => $qr->product_code, 'target_number' => $qr->target_number]
                     : null,

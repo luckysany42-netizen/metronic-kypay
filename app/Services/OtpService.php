@@ -129,9 +129,11 @@ class OtpService
 
         // Jika purpose register: tandai nomor HP user sebagai terverifikasi
         if ($purpose === OtpVerification::PURPOSE_REGISTER) {
-            $user = User::where('phone', $phone)
-                ->orWhere('phone', '0' . substr($phone, 2)) // Handle format 08xx
-                ->first();
+            $international = $phone !== '' ? '+62' . substr($phone, 1) : null;
+            $user = User::whereIn('phone', array_values(array_filter([
+                $phone,
+                $international,
+            ])))->first();
 
             if ($user) {
                 $user->markPhoneAsVerified();

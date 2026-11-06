@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class OtpController extends Controller
@@ -32,7 +34,7 @@ class OtpController extends Controller
             'phone' => [
                 'required',
                 'string',
-                'regex:/^(\+62|62|0)8[1-9][0-9]{6,10}$/',
+                'regex:/^(\+62|62|0)?8[0-9]{7,12}$/',
             ],
             'purpose' => [
                 'required',
@@ -86,7 +88,7 @@ class OtpController extends Controller
             'phone' => [
                 'required',
                 'string',
-                'regex:/^(\+62|62|0)8[1-9][0-9]{6,10}$/',
+                'regex:/^(\+62|62|0)?8[0-9]{7,12}$/',
             ],
             'code' => [
                 'required',
@@ -124,13 +126,17 @@ class OtpController extends Controller
         }
 
         // Generate token sementara setelah OTP verified
-        $user = \App\Models\User::where('phone', $validated['phone'])
-            ->orWhere('phone', '0' . substr(preg_replace('/\D/', '', $validated['phone']), 2))
-            ->first();
+        $normalizedPhone = User::normalizePhone($validated['phone']);
+        $international = $normalizedPhone !== '' ? '+62' . substr($normalizedPhone, 1) : null;
+        $user = User::whereIn('phone', array_values(array_filter([
+            $validated['phone'],
+            $normalizedPhone,
+            $international,
+        ])))->first();
 
         $tempToken = null;
         if ($user && $validated['purpose'] === 'register') {
-            $tempToken = \Illuminate\Support\Str::random(60);
+            $tempToken = Str::random(60);
             $user->update(['api_token' => $tempToken]);
         }
 
@@ -158,13 +164,18 @@ class OtpController extends Controller
             'phone' => [
                 'required',
                 'string',
-                'regex:/^(\+62|62|0)8[1-9][0-9]{6,10}$/',
+                'regex:/^(\+62|62|0)?8[0-9]{7,12}$/',
             ],
             'purpose' => [
                 'required',
                 'string',
                 Rule::in(['register', 'reset_pin', 'change_phone']),
             ],
+        ], [
+            'phone.required'   => 'Nomor HP wajib diisi.',
+            'phone.regex'      => 'Format nomor HP tidak valid. Gunakan format 08xx.',
+            'purpose.required' => 'Tujuan OTP wajib diisi.',
+            'purpose.in'       => 'Tujuan OTP tidak valid.',
         ]);
 
         $result = $this->otpService->getOtpStatus(

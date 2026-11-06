@@ -273,7 +273,7 @@ const submitForm = async () => {
     const formData = new FormData();
 
     // Append semua field form — SKIP field logo karena dihandle terpisah
-  Object.entries(form.value).forEach(([key, value]) => {
+    Object.entries(form.value as Record<string, any>).forEach(([key, value]) => {
   if (key === 'logo') return; // ✅ skip, logo dihandle terpisah di bawah
   if (value !== null && value !== undefined) {
     if (key === 'is_active') {

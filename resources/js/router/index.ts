@@ -261,7 +261,8 @@ router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore();
   const configStore = useConfigStore();
 
-  document.title = `${to.meta.pageTitle} - ${import.meta.env.VITE_APP_NAME}`;
+  const appName = (import.meta.env.VITE_APP_NAME as string) || "KyPay";
+  document.title = to.meta.pageTitle ? `${to.meta.pageTitle} - ${appName}` : appName;
   configStore.resetLayoutConfig();
   
   console.log('🛣️ Router beforeEach:', { to: to.path, from: from.path, middleware: to.meta.middleware });

@@ -12,11 +12,13 @@ class ResetPasswordMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    public string $otpCode;
     public string $resetUrl;
     public string $userName;
 
-    public function __construct(string $resetUrl, string $userName)
+    public function __construct(string $otpCode, string $resetUrl, string $userName)
     {
+        $this->otpCode  = $otpCode;
         $this->resetUrl = $resetUrl;
         $this->userName = $userName;
     }
@@ -24,7 +26,7 @@ class ResetPasswordMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Reset Password - ' . config('app.name'),
+            subject: 'Kode OTP Reset Password: ' . $this->otpCode . ' - ' . config('app.name'),
         );
     }
 
@@ -33,6 +35,7 @@ class ResetPasswordMail extends Mailable
         return new Content(
             view: 'emails.reset_password',
             with: [
+                'otpCode'  => $this->otpCode,
                 'resetUrl' => $this->resetUrl,
                 'userName' => $this->userName,
             ],

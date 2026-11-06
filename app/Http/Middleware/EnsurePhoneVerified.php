@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsurePhoneVerified
 {
     /**
-     * Pastikan user sudah memverifikasi nomor HP via OTP
+       * Pastikan user sudah memverifikasi nomor HP via OTP
      * sebelum bisa mengakses endpoint tertentu.
      *
      * Penggunaan di api.php:

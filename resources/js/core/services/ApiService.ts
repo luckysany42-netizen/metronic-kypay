@@ -42,7 +42,7 @@ class ApiService {
         config.headers["Authorization"] = `Token ${token}`;
         config.headers["Accept"] = "application/json";
       }
-      console.log('📤 Axios Request:', {url: config.url, baseURL: ApiService.vueInstance.axios.defaults.baseURL, fullUrl: config.baseURL + config.url});
+      console.log('📤 Axios Request:', {url: config.url, baseURL: ApiService.vueInstance.axios.defaults.baseURL, fullUrl: `${config.baseURL ?? ""}${config.url ?? ""}`});
       return config;
     });
   }

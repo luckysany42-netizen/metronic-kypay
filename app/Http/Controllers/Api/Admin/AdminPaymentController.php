@@ -39,8 +39,8 @@ class AdminPaymentController extends Controller
                 ->map(fn($r) => [
                     'id'               => $r->id,
                     'reference_number' => $r->reference_number,
-                    'user_name'        => $r->user->name,
-                    'user_avatar'      => $r->user->avatar,
+                    'user_name'        => $r->user?->name,
+                    'user_avatar'      => $r->user?->avatar,
                     'amount'           => (float) $r->amount,
                     'created_at'       => $r->created_at,
                 ]),
@@ -137,10 +137,10 @@ class AdminPaymentController extends Controller
             'status'         => $w->status,
             'pin_set'        => $w->pin_set,
             'user'           => [
-                'id'     => $w->user->id,
-                'name'   => $w->user->name,
-                'email'  => $w->user->email,
-                'avatar' => $w->user->avatar,
+                'id'     => $w->user?->id,
+                'name'   => $w->user?->name,
+                'email'  => $w->user?->email,
+                'avatar' => $w->user?->avatar,
             ],
             'last_transaction_at' => $w->last_transaction_at,
             'created_at'          => $w->created_at,
@@ -338,9 +338,9 @@ class AdminPaymentController extends Controller
             'balance_after'      => (float) $t->balance_after,
             'status'             => $t->status,
             'description'        => $t->description,
-            'user_name'          => $t->wallet->user->name,
-            'user_avatar'        => $t->wallet->user->avatar,
-            'wallet_number'      => $t->wallet->wallet_number,
+            'user_name'          => $t->wallet?->user?->name,
+            'user_avatar'        => $t->wallet?->user?->avatar,
+            'wallet_number'      => $t->wallet?->wallet_number,
             'created_at'         => $t->created_at,
         ]);
 
