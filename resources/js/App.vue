@@ -17,7 +17,7 @@ export default defineComponent({
     RouterView,
   },
   setup() {
-    const configStore = useConfigStore();
+    const configStore = useConfigStore(); 
     const themeStore = useThemeStore();
     const bodyStore = useBodyStore();
 
