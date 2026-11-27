@@ -47,6 +47,16 @@ class User extends Authenticatable
         return $this->hasOne(Wallet::class);
     }
 
+    public function dailyCheckins()
+    {
+        return $this->hasMany(DailyCheckin::class);
+    }
+
+    public function userVouchers()
+    {
+        return $this->hasMany(UserVoucher::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

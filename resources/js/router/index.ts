@@ -100,6 +100,19 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import("@/views/admin/kypay/AdminPaymentMethods.vue"),
         meta: { pageTitle: "Metode Pembayaran", breadcrumbs: ["KyPay"], middleware: "auth" },
       },
+      // ✅ Manajemen Merchant & Kategori
+      {
+        path: "/kypay/merchant-categories",
+        name: "admin-merchant-categories",
+        component: () => import("@/views/admin/kypay/AdminMerchantCategories.vue"),
+        meta: { pageTitle: "Kategori Merchant", breadcrumbs: ["KyPay"], middleware: "auth" },
+      },
+      {
+        path: "/kypay/merchants",
+        name: "admin-merchants",
+        component: () => import("@/views/admin/kypay/AdminMerchants.vue"),
+        meta: { pageTitle: "Daftar Merchant", breadcrumbs: ["KyPay"], middleware: "auth" },
+      },
       // ✅ Manajemen User
       {
         path: "/admin/users",

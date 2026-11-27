@@ -262,42 +262,58 @@ class WalletController extends Controller
 
         // Wallet transactions
         $walletTrx = $wallet ? $wallet->transactions()
+            ->with('relatedWallet.user:id,name,avatar')
             ->latest()
-            ->limit(50)
+            ->limit(10)
             ->get()
             ->map(fn($t) => [
-                'id'          => $t->id,
-                'type'        => $t->type,
-                'type_label'  => $t->type_label ?? $t->type,
-                'source'      => 'wallet',
-                'description' => $t->description,
-                'amount'      => (float) $t->amount,
-                'is_credit'   => in_array($t->type, ['top_up','transfer_in']),
-                'status'      => 'success',
-                'created_at'  => $t->created_at,
+                'id'                    => $t->id,
+                'transaction_number'    => $t->transaction_number,
+                'type'                  => $t->type,
+                'type_label'            => $t->type_label ?? $t->type,
+                'source'                => 'wallet',
+                'description'           => $t->description,
+                'amount'                => (float) $t->amount,
+                'fee'                   => (float) $t->fee,
+                'note'                  => $t->note,
+                'is_credit'             => in_array($t->type, ['top_up','transfer_in']),
+                'status'                => $t->status,
+                'related_user'          => $t->relatedWallet?->user ? [
+                    'name'   => $t->relatedWallet->user->name,
+                    'avatar' => $t->relatedWallet->user->avatar,
+                ] : null,
+                'related_wallet_number' => $t->relatedWallet?->wallet_number,
+                'created_at'            => $t->created_at,
             ])->toArray() : [];
 
         // Merchant transactions
         $merchantTrx = \App\Models\MerchantTransaction::where('user_id', $user->id)
             ->with(['merchant:id,name', 'product:id,name'])
             ->latest()
-            ->limit(50)
+            ->limit(10)
             ->get()
             ->map(fn($t) => [
-                'id'          => $t->id,
-                'type'        => 'payment',
-                'type_label'  => $t->merchant->name ?? 'Layanan Digital',
-                'source'      => 'merchant',
-                'description' => $t->product->name ?? '',
-                'amount'      => (float) $t->total_amount,
-                'is_credit'   => false,
-                'status'      => $t->status,
-                'created_at'  => $t->created_at,
+                'id'                 => $t->id,
+                'transaction_number' => $t->reference_number ?? ('TRX-M-' . $t->id),
+                'type'               => 'payment',
+                'type_label'         => $t->merchant->name ?? 'Layanan Digital',
+                'merchant_name'      => $t->merchant->name ?? 'Layanan Digital',
+                'product_name'       => $t->product->name ?? '',
+                'input_value'        => $t->target_number ?? $t->input_value ?? '',
+                'source'             => 'merchant',
+                'description'        => ($t->merchant->name ?? '') . ' - ' . ($t->product->name ?? ''),
+                'amount'             => (float) $t->total_amount,
+                'total_amount'       => (float) $t->total_amount,
+                'is_credit'          => false,
+                'status'             => $t->status,
+                'status_label'       => $t->status_label ?? $t->status,
+                'created_at'         => $t->created_at,
             ])->toArray();
 
-        // Gabung dan sort by tanggal terbaru
+        // Gabung dan sort by tanggal terbaru, dibatasi maksimal 10 transaksi
         $merged = collect(array_merge($walletTrx, $merchantTrx))
             ->sortByDesc('created_at')
+            ->take(10)
             ->values();
 
         return response()->json([

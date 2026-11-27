@@ -395,6 +395,31 @@ class AuthController extends Controller
         }
     }
 
+    public function deleteAvatar(Request $request)
+    {
+        $user = $this->getUserFromToken($request) ?? $request->user();
+        if (!$user) {
+            return response()->json(['errors' => ['auth' => 'Unauthorized']], 401);
+        }
+
+        if ($user->avatar) {
+            $oldPath = \public_path('uploads/avatars/' . $user->avatar);
+            if (\file_exists($oldPath)) {
+                @\unlink($oldPath);
+            }
+            $user->avatar = null;
+            $user->save();
+        }
+
+        return response()->json([
+            'success'    => true,
+            'message'    => 'Foto profil berhasil dihapus',
+            'avatar'     => null,
+            'avatar_url' => null,
+            'user'       => $user,
+        ]);
+    }
+
     public function deleteAccount(Request $request)
     {
         $user = $this->getUserFromToken($request);

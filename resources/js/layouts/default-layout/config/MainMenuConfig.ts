@@ -29,6 +29,14 @@ const MainMenuConfig: Array<MenuItem> = [
             heading: "Metode Pembayaran",
             route: "/kypay/payment-methods",
           },
+          {
+            heading: "Kategori Merchant",
+            route: "/kypay/merchant-categories",
+          },
+          {
+            heading: "Kelola Merchant",
+            route: "/kypay/merchants",
+          },
         ],
       },
       // ✅ Tambahan baru

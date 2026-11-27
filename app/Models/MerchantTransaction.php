@@ -16,6 +16,8 @@ class MerchantTransaction extends Model
         'input_value',
         'product_price',
         'admin_fee',
+        'voucher_id',
+        'discount_amount',
         'total_amount',
         'status',
         'wallet_id',
@@ -31,6 +33,7 @@ class MerchantTransaction extends Model
     protected $casts = [
         'product_price'     => 'decimal:2',
         'admin_fee'         => 'decimal:2',
+        'discount_amount'   => 'decimal:2',
         'total_amount'      => 'decimal:2',
         'balance_before'    => 'decimal:2',
         'balance_after'     => 'decimal:2',
@@ -68,6 +71,11 @@ class MerchantTransaction extends Model
     public function wallet(): BelongsTo
     {
         return $this->belongsTo(Wallet::class);
+    }
+
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(MerchantVoucher::class, 'voucher_id');
     }
 
     // -------------------------------------------------------------------------

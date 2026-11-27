@@ -11,8 +11,12 @@ use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\Admin\AdminTopUpController;
 use App\Http\Controllers\Api\Admin\AdminPaymentController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
+use App\Http\Controllers\Api\Admin\AdminMerchantCategoryController;
+use App\Http\Controllers\Api\Admin\AdminMerchantController;
 use App\Http\Controllers\Api\QrPaymentController;
 use App\Http\Controllers\Api\MerchantController;
+use App\Http\Controllers\Api\DailyLoginController;
+use App\Http\Controllers\Api\VoucherController;
 
 // ================================================================
 // PUBLIC ROUTES — tidak perlu token
@@ -45,6 +49,7 @@ Route::middleware(['auth.token'])->group(function () {
     Route::post('/logout',          [AuthController::class, 'logout']);
     Route::post('/profile/update',  [AuthController::class, 'updateProfile']);
     Route::post('/profile/avatar',  [AuthController::class, 'uploadAvatar']);
+    Route::delete('/profile/avatar', [AuthController::class, 'deleteAvatar']);
     Route::post('/change-password', [AuthController::class, 'changePassword']);
 
     // --- KyPay: Wallet ---
@@ -112,6 +117,20 @@ Route::middleware(['auth.token'])->group(function () {
         Route::post('/{wallet_number}/favorite', [ContactController::class, 'toggleFavorite']);
     });
 
+    // --- KyPay: Daily Login ---
+    Route::prefix('daily-login')->group(function () {
+        Route::get('/status', [DailyLoginController::class, 'status']);
+        Route::post('/claim', [DailyLoginController::class, 'claim']);
+    });
+
+    // --- KyPay: Merchant Vouchers ---
+    Route::prefix('vouchers')->group(function () {
+        Route::get('/my',         [VoucherController::class, 'myVouchers']);
+        Route::get('/available',  [VoucherController::class, 'availableVouchers']);
+        Route::post('/claim',     [VoucherController::class, 'claimVoucher']);
+        Route::post('/calculate', [VoucherController::class, 'calculate']);
+    });
+
 });
 
 // ================================================================
@@ -156,6 +175,26 @@ Route::middleware(['auth.token', 'role:admin'])->prefix('admin')->group(function
         Route::get('/',                [AdminUserController::class, 'index']);
         Route::post('/{id}/suspend',   [AdminUserController::class, 'suspend']);
         Route::post('/{id}/unsuspend', [AdminUserController::class, 'unsuspend']);
+    });
+
+    // --- Manajemen Kategori Merchant ---
+    Route::prefix('merchant-categories')->group(function () {
+        Route::get('/',        [AdminMerchantCategoryController::class, 'index']);
+        Route::post('/',       [AdminMerchantCategoryController::class, 'store']);
+        Route::get('/{id}',    [AdminMerchantCategoryController::class, 'show']);
+        Route::put('/{id}',    [AdminMerchantCategoryController::class, 'update']);
+        Route::post('/{id}',   [AdminMerchantCategoryController::class, 'update']); // FormData spoofing
+        Route::delete('/{id}', [AdminMerchantCategoryController::class, 'destroy']);
+    });
+
+    // --- Manajemen Merchant ---
+    Route::prefix('merchants')->group(function () {
+        Route::get('/',        [AdminMerchantController::class, 'index']);
+        Route::post('/',       [AdminMerchantController::class, 'store']);
+        Route::get('/{id}',    [AdminMerchantController::class, 'show']);
+        Route::put('/{id}',    [AdminMerchantController::class, 'update']);
+        Route::post('/{id}',   [AdminMerchantController::class, 'update']); // FormData spoofing
+        Route::delete('/{id}', [AdminMerchantController::class, 'destroy']);
     });
 
 });

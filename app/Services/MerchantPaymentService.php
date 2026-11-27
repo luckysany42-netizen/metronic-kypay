@@ -6,6 +6,7 @@ use App\Models\Merchant;
 use App\Models\MerchantProduct;
 use App\Models\MerchantTransaction;
 use App\Models\User;
+use App\Models\UserVoucher;
 use App\Models\Wallet;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,12 +37,14 @@ class MerchantPaymentService
 
     // ── Process Payment ───────────────────────────────────────────────────────
     public function processPayment(
-        User           $user,
-        Merchant       $merchant,
+        User            $user,
+        Merchant        $merchant,
         MerchantProduct $product,
-        string         $inputValue,
-        string         $idempotencyKey,
-        Wallet         $wallet,
+        string          $inputValue,
+        string          $idempotencyKey,
+        Wallet          $wallet,
+        ?UserVoucher    $userVoucher = null,
+        float           $discountAmount = 0,
     ): array {
         // Cek idempotency — cegah double submit
         $existing = MerchantTransaction::where('idempotency_key', $idempotencyKey)->first();
@@ -55,12 +58,13 @@ class MerchantPaymentService
             return ['success' => false, 'message' => 'Transaksi sedang diproses. Cek riwayat transaksi.'];
         }
 
-        $totalAmount = $product->total_price;
+        $totalAmount = max(0, (float) $product->selling_price - $discountAmount) + (float) $product->admin_fee;
 
         try {
             return DB::transaction(function () use (
                 $user, $merchant, $product, $inputValue,
-                $idempotencyKey, $wallet, $totalAmount
+                $idempotencyKey, $wallet, $totalAmount,
+                $userVoucher, $discountAmount
             ) {
                 // 1. Catat transaksi dengan status pending
                 $transaction = MerchantTransaction::create([
@@ -71,12 +75,22 @@ class MerchantPaymentService
                     'input_value'        => $inputValue,
                     'product_price'      => $product->selling_price,
                     'admin_fee'          => $product->admin_fee,
+                    'voucher_id'         => $userVoucher?->voucher_id,
+                    'discount_amount'    => $discountAmount,
                     'total_amount'       => $totalAmount,
                     'status'             => MerchantTransaction::STATUS_PENDING,
                     'wallet_id'          => $wallet->id,
                     'balance_before'     => $wallet->balance,
                     'balance_after'      => $wallet->balance - $totalAmount,
                 ]);
+
+                if ($userVoucher) {
+                    $userVoucher->update([
+                        'is_used'                => true,
+                        'used_at'                => now(),
+                        'used_in_transaction_id' => $transaction->id,
+                    ]);
+                }
 
                 // 2. Potong saldo wallet
                 $wallet->decrement('balance', $totalAmount);
@@ -106,6 +120,13 @@ class MerchantPaymentService
                 } else {
                     // 5b. Gagal — kembalikan saldo & tandai failed
                     $wallet->increment('balance', $totalAmount);
+                    if ($userVoucher) {
+                        $userVoucher->update([
+                            'is_used'                => false,
+                            'used_at'                => null,
+                            'used_in_transaction_id' => null,
+                        ]);
+                    }
                     $transaction->markAsFailed($providerResult['message']);
 
                     Log::warning('MerchantPaymentService: payment failed', [
@@ -219,6 +240,7 @@ class MerchantPaymentService
             'product_name'     => $t->product->name  ?? '',
             'input_value'      => $t->input_value,
             'total_amount'     => (float) $t->total_amount,
+            'discount_amount'  => (float) ($t->discount_amount ?? 0),
             'admin_fee'        => (float) $t->admin_fee,
             'provider_reference' => $t->provider_reference,
             'receipt_data'     => $t->receipt_data,

@@ -7,6 +7,7 @@ use App\Models\Merchant;
 use App\Models\MerchantCategory;
 use App\Models\MerchantProduct;
 use App\Models\MerchantTransaction;
+use App\Models\UserVoucher;
 use App\Services\MerchantPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -152,6 +153,7 @@ class MerchantController extends Controller
             'input_value'     => 'required|string|min:5|max:50',
             'idempotency_key' => 'required|string|size:36',
             'pin'             => 'required|string|digits:6',
+            'user_voucher_id' => 'nullable|integer|exists:user_vouchers,id',
         ]);
 
         $user     = $request->user();
@@ -168,13 +170,60 @@ class MerchantController extends Controller
             return response()->json(['status' => false, 'message' => 'PIN wallet tidak valid.'], 422);
         }
 
-        if ($wallet->balance < $product->total_price) {
+        // Hitung diskon voucher jika ada
+        $userVoucher = null;
+        $discountAmount = 0;
+        if (!empty($validated['user_voucher_id'])) {
+            $userVoucher = UserVoucher::with('voucher')
+                ->where('user_id', $user->id)
+                ->find($validated['user_voucher_id']);
+
+            if (!$userVoucher || $userVoucher->is_used) {
+                return response()->json(['status' => false, 'message' => 'Voucher tidak valid atau sudah digunakan.'], 422);
+            }
+
+            if ($userVoucher->expires_at && $userVoucher->expires_at < now()) {
+                return response()->json(['status' => false, 'message' => 'Voucher sudah kadaluarsa.'], 422);
+            }
+
+            $voucher = $userVoucher->voucher;
+            if ($voucher->merchant_id && $voucher->merchant_id !== $merchant->id) {
+                return response()->json(['status' => false, 'message' => 'Voucher tidak berlaku untuk merchant ini.'], 422);
+            }
+
+            if ($voucher->merchant_category_id && $voucher->merchant_category_id !== $merchant->merchant_category_id) {
+                return response()->json(['status' => false, 'message' => 'Voucher tidak berlaku untuk kategori merchant ini.'], 422);
+            }
+
+            if ($product->selling_price < $voucher->min_transaction) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Minimal transaksi untuk voucher ini adalah Rp ' . number_format($voucher->min_transaction, 0, ',', '.'),
+                ], 422);
+            }
+
+            if ($voucher->discount_type === 'percentage') {
+                $discountAmount = ($product->selling_price * $voucher->discount_amount) / 100;
+                if ($voucher->max_discount && $discountAmount > $voucher->max_discount) {
+                    $discountAmount = (float) $voucher->max_discount;
+                }
+            } else {
+                $discountAmount = (float) $voucher->discount_amount;
+            }
+
+            $discountAmount = min($discountAmount, (float) $product->selling_price);
+        }
+
+        $totalPayable = max(0, (float) $product->selling_price - $discountAmount) + (float) $product->admin_fee;
+
+        if ($wallet->balance < $totalPayable) {
             return response()->json([
                 'status'  => false,
                 'message' => 'Saldo tidak mencukupi.',
                 'data'    => [
-                    'balance'     => (float) $wallet->balance,
-                    'total_price' => (float) $product->total_price,
+                    'balance'         => (float) $wallet->balance,
+                    'total_price'     => $totalPayable,
+                    'discount_amount' => $discountAmount,
                 ],
             ], 422);
         }
@@ -186,6 +235,8 @@ class MerchantController extends Controller
             inputValue:     $validated['input_value'],
             idempotencyKey: $validated['idempotency_key'],
             wallet:         $wallet,
+            userVoucher:    $userVoucher,
+            discountAmount: $discountAmount,
         );
 
         if (!$result['success']) {
